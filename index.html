@@ -2,25 +2,38 @@
 <html lang="id">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b1629">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
-<title>IRA PRO | Marketing Support</title>
-<style>
-:root{color-scheme:dark;--navy:#0b1629;--gold:#e8d5a3;--muted:#b8c6d9;--emerald:#6ee7b7}
-*{box-sizing:border-box}body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px;background:radial-gradient(ellipse at 50% 0,#203652 0,#0b1629 55%);color:#f8fafc;font:16px/1.6 system-ui,sans-serif}main{width:min(100%,540px);padding:clamp(24px,6vw,48px);border:1px solid #40516a;border-radius:24px;background:#101e32;box-shadow:0 24px 80px #0005;text-align:center}.mark{display:grid;place-content:center;margin:0 auto 24px;width:84px;height:84px;border:1px solid #d4af37;border-radius:22px;color:var(--gold);font-weight:800;line-height:1.2;font-size:27px;letter-spacing:.12em}.mark small{font-size:12px;letter-spacing:.25em}.eyebrow{font-size:12px;letter-spacing:.2em;color:var(--gold);font-weight:700;margin:0}h1{font-size:clamp(36px,8vw,58px);line-height:1.1;margin:8px 0 12px;letter-spacing:-.04em}p{color:var(--muted);margin:12px 0}a.launch{display:block;margin-top:30px;padding:16px 20px;color:#0b1629;background:#e8d5a3;text-decoration:none;border-radius:12px;font-weight:800}a.launch:hover{background:#f7e6bc}a:focus-visible{outline:3px solid var(--emerald);outline-offset:5px}.note{font-size:13px;line-height:1.6;margin:16px 0 0}footer{margin-top:28px;border-top:1px solid #40516a;padding-top:20px;font-size:12px;color:var(--muted)}@media(prefers-reduced-motion:no-preference){a.launch{transition:background .15s}}
-</style>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; font-src 'self'">
+<title>IRA PRO | Portal Operasional</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
 </head>
 <body>
-<main>
-<div class="mark" aria-hidden="true">IRA<small>PRO</small></div>
-<p class="eyebrow">MARKETING SUPPORT</p>
-<h1>IRA PRO</h1>
-<p>Portal akses aplikasi operasional Sales Support.</p>
-<a class="launch" href="https://script.google.com/macros/s/AKfycbxmbENlVx0ZYXuVLyTU_nTVXYWdNNji6Q2v6IkjQ3WcGUtS95jkOxPHLbihrUKbTji5OQ/exec" rel="noreferrer">Masuk Aplikasi <span aria-hidden="true">→</span></a>
-<p class="note">Anda akan diarahkan ke Google Apps Script. Masuk menggunakan akun dan kredensial yang telah ditetapkan. Halaman ini tidak meminta atau menyimpan data login.</p>
-<footer>© 2027 Marketing Support IRA - All rights reserved.</footer>
+<main class="shell">
+<header class="top"><span class="brand"><img src="favicon.svg" width="38" height="38" alt=""><span>IRA PRO<small>PORTAL OPERASIONAL</small></span></span><span class="version">Portal 1.1.0-rc.1</span></header>
+<section class="hero" aria-labelledby="heading">
+<div class="emblem" aria-hidden="true"><img src="favicon.svg" width="84" height="84" alt=""></div>
+<p class="eyebrow">MARKETING SUPPORT</p><h1 id="heading">IRA PRO</h1>
+<p class="lead">Satu akses untuk pekerjaan Sales Support.<br>Kelola pelanggan, kunjungan, modem dan laporan melalui CRM.</p>
+<div id="maintenance" class="notice" role="status" hidden></div>
+<a class="primary" id="launch" href="https://script.google.com/macros/s/AKfycbxmbENlVx0ZYXuVLyTU_nTVXYWdNNji6Q2v6IkjQ3WcGUtS95jkOxPHLbihrUKbTji5OQ/exec" rel="noreferrer">Masuk aplikasi <span aria-hidden="true">→</span></a>
+<p class="micro">Login berlangsung di Google Apps Script, bukan di portal ini.</p>
+<div class="actions"><button id="install" hidden>Pasang portal</button><button id="refresh" type="button">Periksa koneksi</button></div>
+<p id="installHelp" class="micro">Untuk pemasangan, gunakan menu browser “Tambahkan ke layar utama” atau “Instal aplikasi” jika tersedia.</p>
+<noscript><p class="notice">JavaScript nonaktif. Tautan CRM tetap tersedia; status dan pengaturan maintenance portal tidak dapat diperiksa.</p></noscript>
+</section>
+<section class="panel" aria-labelledby="statusHeading"><div class="sectionHead"><h2 id="statusHeading">Status layanan</h2><span id="checked" class="micro" aria-live="polite">Belum diperiksa</span></div>
+<dl><div><dt>Koneksi perangkat</dt><dd id="network" data-state="unknown">Memeriksa…</dd></div><div><dt>Hosting portal</dt><dd id="hosting" data-state="unknown">Belum diverifikasi</dd></div><div><dt>Backend CRM</dt><dd id="backend" data-state="unknown">Belum diverifikasi</dd></div><div><dt>Versi CRM terakhir dilaporkan</dt><dd id="crmVersion">2.0.0-dev.8</dd></div><div><dt>Cache offline portal</dt><dd id="offlineCache" data-state="unknown">Memeriksa…</dd></div></dl>
+<p class="micro">Pemeriksaan hosting menggunakan respons langsung dari GitHub Pages. Portal tidak memiliki endpoint kesehatan CRM terautentikasi; status backend harus diperiksa melalui CRM.</p>
+</section>
+<section class="panel" aria-labelledby="workHeading"><div class="sectionHead"><h2 id="workHeading">Checklist kerja offline</h2><span id="workCount" class="version">0/5</span></div><p class="micro">Hanya menyimpan centang dan tanggal pada perangkat ini, tanpa nama pelanggan, alamat, nomor telepon atau kredensial. Bukan antrean sinkronisasi CRM.</p><div id="workList"></div><div class="actions"><button id="resetWork">Reset checklist</button></div><p id="workStatus" role="status" class="micro"></p><details><summary>Workspace CRM saat tanpa internet</summary><p class="micro">Gunakan Offline Companion terenkripsi yang sudah tersedia dalam source privat CRM dev.8, setelah dipasang dan diuji secara terpisah. Portal ini tidak menyimpan atau menyinkronkan data pelanggan.</p></details></section>
+<footer><span>© 2027 Marketing Support IRA - All rights reserved.</span><span>Portal akses · Tidak menyimpan kredensial</span></footer>
 </main>
 </body>
 </html>

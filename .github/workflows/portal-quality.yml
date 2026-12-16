@@ -1,0 +1,55 @@
+name: IRA PRO portal quality and release candidate
+on:
+  push:
+    branches: [main, 'portal-v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0 playwright==1.55.0
+      - run: python -m playwright install --with-deps chromium
+      - name: Static and service-worker unit checks
+        run: |
+          python qa/test_portal.py .
+          node qa/sw.test.cjs .
+      - name: Chromium browser fixture and real local origin tests
+        run: |
+          python qa/browser_fixture.py .
+          python qa/browser_test.py .
+      - name: Package tested public portal assets only
+        run: |
+          mkdir -p release
+          python - <<'PY'
+          from pathlib import Path
+          import hashlib, zipfile, json, os
+          files=['index.html','style.css','app.js','sw.js','status.json','manifest.webmanifest','favicon.svg','icon-192.png','icon-512.png','icon-maskable.png']
+          version=json.loads(Path('status.json').read_text())['portalVersion']
+          with zipfile.ZipFile(f'release/IRA-PRO-portal-{version}.zip','w',zipfile.ZIP_DEFLATED) as z:
+              for name in files:z.write(name)
+          manifest=''.join(hashlib.sha256(Path(name).read_bytes()).hexdigest()+'  '+name+'\n' for name in files)
+          Path('release/SHA256SUMS.txt').write_text(manifest)
+          Path('release/COMMIT.txt').write_text(os.environ['GITHUB_SHA']+'\n')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: portal-release-candidate-${{ github.sha }}
+          path: release/
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portal-visual-qa-${{ github.sha }}
+          path: qa/*.png
+          if-no-files-found: ignore
