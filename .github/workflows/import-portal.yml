@@ -1,0 +1,109 @@
+name: Verified portal RC1 import (one time)
+on:
+  push:
+    branches: [import-portal-v1.1]
+    paths:
+      - 'IRA_PRO_PORTAL_V1.1.0_RC1_GITHUB_READY*.zip'
+permissions:
+  contents: read
+concurrency:
+  group: ira-portal-rc1-import
+  cancel-in-progress: false
+jobs:
+  import:
+    if: github.repository == 'IRA-PRO/ira-pro.github.io'
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      candidate_sha: ${{ steps.publish.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: incoming
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: portal-v1.1
+          path: target
+      - name: Verify archive and stage only approved public portal files
+        working-directory: target
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import hashlib, subprocess, zipfile, stat
+          from pathlib import Path
+          def require(condition, message):
+              if not condition: raise SystemExit(message)
+          def sha(data): return hashlib.sha256(data).hexdigest()
+          def git(*args): return subprocess.check_output(['git', *args])
+          require(git('rev-parse','HEAD').decode().strip() == '8ce16a69fada12b655cc86effcd4946670f0ca04', 'Candidate changed; stop without overwrite')
+          candidates=list(Path('../incoming').glob('IRA_PRO_PORTAL_V1.1.0_RC1_GITHUB_READY*.zip'))
+          require(len(candidates)==1 and candidates[0].is_file() and not candidates[0].is_symlink(), 'Upload exactly one original ZIP')
+          require(sha(candidates[0].read_bytes())=='c5499b305d0b115481f7cfca67d353dfa5b8c873d9c3f4cf1f84ce554722567c','Archive SHA-256 mismatch')
+          prefix='IRA_PRO_PORTAL_V1.1.0_RC1/'
+          root=prefix+'UPLOAD_WEBSITE/'
+          allowed={'.github/workflows/portal-quality.yml','.nojekyll','app.js','favicon.svg','icon-192.png','icon-512.png','icon-maskable.png','index.html','manifest.webmanifest','qa/browser_fixture.py','qa/browser_test.py','qa/sw.test.cjs','qa/test_portal.py','status.json','style.css','sw.js'}
+          with zipfile.ZipFile(candidates[0]) as z:
+              infos=z.infolist()
+              require(len(infos)==27 and len({i.filename for i in infos})==27 and z.testzip() is None,'Archive integrity failure')
+              require(all(not i.is_dir() and not stat.S_ISLNK(i.external_attr>>16) for i in infos),'Unexpected archive entry')
+              names={n[len(root):] for n in z.namelist() if n.startswith(root)}
+              require(names==allowed,'Unexpected source paths')
+              manifest=dict((n,h) for h,n in (line.split('  ',1) for line in z.read(prefix+'DOKUMENTASI/SHA256SUMS_UPLOAD.txt').decode().splitlines()))
+              files={n:z.read(root+n) for n in sorted(allowed)}
+              require({n:sha(v) for n,v in files.items()}==manifest,'Source SHA-256 mismatch')
+          print('Verified exact ZIP and 16/16 original source files.')
+          # Workflow is added separately through connector authorization.
+          del files['.github/workflows/portal-quality.yml']
+          for name,data in files.items():
+              p=Path(name)
+              p.parent.mkdir(parents=True,exist_ok=True)
+              p.write_bytes(data)
+          git('-c','core.autocrlf=false','add','-f','--',*sorted(files))
+          for name,data in files.items():
+              require(sha(git('show',':'+name))==sha(data),'Staged bytes mismatch: '+name)
+          print('Verified 15 staged files. Existing README and main remain unchanged.')
+          PY
+      - name: Commit candidate only
+        id: publish
+        working-directory: target
+        shell: bash
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Import verified IRA PRO Portal 1.1.0-rc.1 candidate'
+          git push origin HEAD:refs/heads/portal-v1.1
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+  verify:
+    needs: import
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.import.outputs.candidate_sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow==11.3.0 playwright==1.55.0
+      - run: python -m playwright install --with-deps chromium
+      - name: Run static, service-worker and Chromium tests
+        run: |
+          python qa/test_portal.py .
+          node qa/sw.test.cjs .
+          python qa/browser_fixture.py .
+          python qa/browser_test.py .
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: portal-import-visual-qa
+          path: qa/*.png
+          if-no-files-found: ignore
