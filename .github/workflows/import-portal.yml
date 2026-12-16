@@ -3,7 +3,7 @@ on:
   push:
     branches: [import-portal-v1.1]
     paths:
-      - 'IRA_PRO_PORTAL_V1.1.0_RC1_GITHUB_READY*.zip'
+      - 'IRA_PRO_PORTAL_V1.1.0_RC1_PUBLIC_UPLOAD*.zip'
 permissions:
   contents: read
 concurrency:
@@ -39,20 +39,35 @@ jobs:
           def sha(data): return hashlib.sha256(data).hexdigest()
           def git(*args): return subprocess.check_output(['git', *args])
           require(git('rev-parse','HEAD').decode().strip() == '8ce16a69fada12b655cc86effcd4946670f0ca04', 'Candidate changed; stop without overwrite')
-          candidates=list(Path('../incoming').glob('IRA_PRO_PORTAL_V1.1.0_RC1_GITHUB_READY*.zip'))
+          candidates=list(Path('../incoming').glob('IRA_PRO_PORTAL_V1.1.0_RC1_PUBLIC_UPLOAD*.zip'))
           require(len(candidates)==1 and candidates[0].is_file() and not candidates[0].is_symlink(), 'Upload exactly one original ZIP')
-          require(sha(candidates[0].read_bytes())=='c5499b305d0b115481f7cfca67d353dfa5b8c873d9c3f4cf1f84ce554722567c','Archive SHA-256 mismatch')
-          prefix='IRA_PRO_PORTAL_V1.1.0_RC1/'
-          root=prefix+'UPLOAD_WEBSITE/'
+          require(sha(candidates[0].read_bytes())=='2b3ed7b2e4127bdcbb30b1d0de561db0349bc857b5b27cd5c45c77a032a75f57','Archive SHA-256 mismatch')
           allowed={'.github/workflows/portal-quality.yml','.nojekyll','app.js','favicon.svg','icon-192.png','icon-512.png','icon-maskable.png','index.html','manifest.webmanifest','qa/browser_fixture.py','qa/browser_test.py','qa/sw.test.cjs','qa/test_portal.py','status.json','style.css','sw.js'}
           with zipfile.ZipFile(candidates[0]) as z:
               infos=z.infolist()
-              require(len(infos)==27 and len({i.filename for i in infos})==27 and z.testzip() is None,'Archive integrity failure')
+              require(len(infos)==16 and len({i.filename for i in infos})==16 and z.testzip() is None,'Archive integrity failure')
               require(all(not i.is_dir() and not stat.S_ISLNK(i.external_attr>>16) for i in infos),'Unexpected archive entry')
-              names={n[len(root):] for n in z.namelist() if n.startswith(root)}
+              names=set(z.namelist())
               require(names==allowed,'Unexpected source paths')
-              manifest=dict((n,h) for h,n in (line.split('  ',1) for line in z.read(prefix+'DOKUMENTASI/SHA256SUMS_UPLOAD.txt').decode().splitlines()))
-              files={n:z.read(root+n) for n in sorted(allowed)}
+              manifest={
+                  '.github/workflows/portal-quality.yml':'8625fbfcfeabe72a5300904f87c269f81413215a86ad57b7f8d990746701adbe',
+                  '.nojekyll':'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855',
+                  'app.js':'536985c986622f24754a7fbfe8bb2b89eccc953ea5bb12dbb1e2940f00ee945b',
+                  'favicon.svg':'c7cc3e8d0a481ddbfa081b0c2bd11990a4f6f7bf2740f4c1642f4700d5ff5e84',
+                  'icon-192.png':'f304553af5ac057669b3755f70137512787697bf7b9badecae839e8347575deb',
+                  'icon-512.png':'c86d9a425cac27bcb3772b65f64dadf28ec596eac7387426b82745617ed4c53d',
+                  'icon-maskable.png':'8911612622972fd3a29f9f349f60c6ae137a27b997505208ad508d1e8cb26ce0',
+                  'index.html':'0708185f41b780a53040517958cd8508512b4c359aa043693f9eae0669f13c07',
+                  'manifest.webmanifest':'4406c05487e2e5f6ce4fb76139e7cce8199d3302cfce4f29b7b68ffe4db55b41',
+                  'qa/browser_fixture.py':'98c22a184c07af187674693a9162e42aa5944f656b64d811bcbf3a7183cb6292',
+                  'qa/browser_test.py':'162158cc945adbb5879722268aa7ed346f07572f31cb98879a6a3383f8bfebb0',
+                  'qa/sw.test.cjs':'50fda25fbf000794f6a51e95eb6ed7801efe11015c3ebadfc77424c221b5511e',
+                  'qa/test_portal.py':'0711c128b71c108ae57304f1c4b871329e624563b2005f279faf4e6edc7c6396',
+                  'status.json':'1abf955f040eeee440f18fec8422096f3b2c5db5192b7fb2af96df72413e2bcc',
+                  'style.css':'a8830be22a826e44ff7c2db19b53088e9d29097cf6bb8b6d32ac2dcd94793f56',
+                  'sw.js':'25488b2c439dfb346478fa39b040a76a36b8bb0a78870ab9fa6698ffb6410434'
+              }
+              files={n:z.read(n) for n in sorted(allowed)}
               require({n:sha(v) for n,v in files.items()}==manifest,'Source SHA-256 mismatch')
           print('Verified exact ZIP and 16/16 original source files.')
           # Workflow is added separately through connector authorization.
